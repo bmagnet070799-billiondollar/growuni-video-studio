@@ -1,0 +1,283 @@
+# ============================================================
+# GrowUni Video Studio — .gitignore
+# Enterprise AI Video Production Pipeline
+# ============================================================
+
+# ------------------------------------------------------------
+# SECRETS & CREDENTIALS (NEVER commit — will invalidate keys)
+# ------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+.env.development
+.env.staging
+.env.production
+.env.test
+*.env
+secrets/
+credentials/
+service-account*.json
+firebase-adminsdk*.json
+*-credentials.json
+*-service-account.json
+*-key.json
+cloudfront-private-key.pem
+cloudfront-public-key.pem
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+gcloud-key.json
+.gcloud/
+
+# ------------------------------------------------------------
+# Node / npm / pnpm / yarn / bun
+# ------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+package-lock.json.bak
+.npm/
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+bun.lockb.bak
+
+# ------------------------------------------------------------
+# Next.js (web/)
+# ------------------------------------------------------------
+web/.next/
+web/out/
+web/build/
+web/.vercel/
+web/.swc/
+web/next-env.d.ts
+web/.turbo/
+
+# ------------------------------------------------------------
+# Firebase / Cloud Functions (functions/)
+# ------------------------------------------------------------
+functions/lib/
+functions/.runtimeconfig.json
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+storage.rules.bak
+.firebaserc.bak
+functions/.turbo/
+
+# ------------------------------------------------------------
+# Cloud Run / Python (cloud-run/)
+# ------------------------------------------------------------
+cloud-run/__pycache__/
+cloud-run/**/__pycache__/
+cloud-run/*.pyc
+cloud-run/*.pyo
+cloud-run/*.pyd
+cloud-run/.Python
+cloud-run/env/
+cloud-run/venv/
+cloud-run/.venv/
+cloud-run/pip-log.txt
+cloud-run/pip-delete-this-directory.txt
+cloud-run/.pytest_cache/
+cloud-run/htmlcov/
+cloud-run/.coverage
+cloud-run/.coverage.*
+cloud-run/coverage.xml
+cloud-run/*.egg-info/
+cloud-run/dist/
+cloud-run/build/
+cloud-run/.mypy_cache/
+cloud-run/.ruff_cache/
+
+# Python virtual envs (root level)
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.pyc
+*.pyo
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# ------------------------------------------------------------
+# TypeScript build artifacts
+# ------------------------------------------------------------
+*.tsbuildinfo
+dist/
+lib/
+.turbo/
+
+# ------------------------------------------------------------
+# Video / Audio / Media assets
+# These files are stored in AWS S3 — never in git
+# ------------------------------------------------------------
+
+# Video formats
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wmv
+*.flv
+*.m4v
+*.3gp
+*.ogv
+
+# Audio formats
+*.mp3
+*.wav
+*.aac
+*.flac
+*.ogg
+*.m4a
+*.wma
+*.opus
+
+# Image formats (raw production assets)
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.bmp
+*.tiff
+*.tif
+*.raw
+*.cr2
+*.nef
+
+# DaVinci / FFmpeg LUT files (stored in S3 assets bucket)
+*.cube
+*.3dl
+*.look
+*.lut
+
+# Subtitles / captions
+*.srt
+*.vtt
+*.ass
+*.ssa
+
+# Exceptions — allow static UI assets checked in under web/public
+!web/public/**/*.svg
+!web/public/**/*.png
+!web/public/**/*.ico
+!web/public/**/*.webp
+!web/public/**/*.jpg
+
+# Exceptions — allow sample/reference assets in docs
+!docs/assets/**
+
+# ------------------------------------------------------------
+# FFmpeg / Processing temporary files
+# ------------------------------------------------------------
+tmp/
+temp/
+scratch/
+processing/
+*.tmp
+*.temp
+*.part
+ffmpeg-progress.txt
+cloud-run/tmp/
+cloud-run/temp/
+
+# ------------------------------------------------------------
+# IDEs & Editors
+# ------------------------------------------------------------
+.idea/
+.idea/**
+*.iml
+.vscode/
+.vscode/**
+# Exception: allow shared launch/tasks config if desired
+# !.vscode/launch.json
+# !.vscode/tasks.json
+*.swp
+*.swo
+*~
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------
+# Testing & Coverage
+# ------------------------------------------------------------
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+.playwright/
+*.lcov
+htmlcov/
+
+# ------------------------------------------------------------
+# Cloud Tasks / GCP job artifacts
+# ------------------------------------------------------------
+task-payloads/
+queue-exports/
+
+# ------------------------------------------------------------
+# Terraform / IaC (if added)
+# ------------------------------------------------------------
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+override.tf
+override.tf.json
+
+# ------------------------------------------------------------
+# Docker
+# ------------------------------------------------------------
+docker-compose.override.yml
+.docker/
+
+# ------------------------------------------------------------
+# Logs (all log files — use Cloud Logging in production)
+# ------------------------------------------------------------
+*.log
+logs/
+*.log.*
+
+# ------------------------------------------------------------
+# Miscellaneous
+# ------------------------------------------------------------
+*.bak
+*.orig
+*.rej
+.cache/
+.parcel-cache/
+storybook-static/
+.chromatic/
+
+# ------------------------------------------------------------
+# Generated / Downloaded assets (fetched at runtime)
+# ------------------------------------------------------------
+cloud-run/assets/backgrounds/
+cloud-run/assets/luts/
+cloud-run/assets/fonts/
+cloud-run/assets/intros/
+cloud-run/assets/outros/

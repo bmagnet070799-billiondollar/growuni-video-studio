@@ -1,0 +1,227 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Helper Functions
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Is the request from a signed-in user?
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Is the signed-in user in the admin_users collection and active?
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.isActive == true;
+    }
+
+    // Get the current user's admin document
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data;
+    }
+
+    // Does the current user have a specific permission?
+    function hasPermission(permission) {
+      return isAdmin() && adminDoc().permissions[permission] == true;
+    }
+
+    // Is the current user's role at least editor?
+    function isEditor() {
+      return isAdmin() && adminDoc().role in ['editor', 'admin'];
+    }
+
+    // Is the current user a super admin?
+    function isSuperAdmin() {
+      return isAdmin() && adminDoc().role == 'admin';
+    }
+
+    // Validate a Firestore Timestamp field exists
+    function hasTimestamp(field) {
+      return field in request.resource.data
+        && request.resource.data[field] is timestamp;
+    }
+
+    // Validate a string field exists and is non-empty
+    function hasString(field) {
+      return field in request.resource.data
+        && request.resource.data[field] is string
+        && request.resource.data[field].size() > 0;
+    }
+
+    // Validate an integer field within a range
+    function hasInt(field, min, max) {
+      return field in request.resource.data
+        && request.resource.data[field] is int
+        && request.resource.data[field] >= min
+        && request.resource.data[field] <= max;
+    }
+
+    // Is this a create operation?
+    function isCreating() {
+      return request.resource.data != null && resource == null;
+    }
+
+    // Is this an update operation?
+    function isUpdating() {
+      return request.resource.data != null && resource != null;
+    }
+
+    // Only the listed fields are being changed (for partial updates)
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // jobs collection
+    // Path: /jobs/{jobId}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /jobs/{jobId} {
+      // All authenticated admins can read jobs
+      allow read: if isAdmin();
+
+      // Creates go through Cloud Functions (Admin SDK — bypasses rules).
+      // Client-side creates are blocked to prevent invalid job documents.
+      allow create: if false;
+
+      // Allow editors to update only script-review and QC fields from the dashboard.
+      // All pipeline state transitions happen via Cloud Functions (Admin SDK).
+      allow update: if isEditor()
+        && onlyChanges([
+          'script',
+          'scriptReviewNotes',
+          'status',
+          'qcChecklistResults',
+          'qcNotes',
+          'updatedAt'
+        ]);
+
+      // Deletes are never allowed from the client
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // news_queue collection
+    // Path: /news_queue/{newsId}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /news_queue/{newsId} {
+      // Admins can read the feed
+      allow read: if isAdmin();
+
+      // News items are written by Cloud Functions only
+      allow create: if false;
+
+      // Editors can approve/reject (update status + reviewedBy fields)
+      allow update: if isEditor()
+        && onlyChanges(['status', 'reviewedBy', 'reviewedAt', 'rejectionReason']);
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // avatars collection
+    // Path: /avatars/{avatarId}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /avatars/{avatarId} {
+      // All admins can read avatar list
+      allow read: if isAdmin();
+
+      // Only super admins can manage avatars
+      allow create: if isSuperAdmin()
+        && hasString('name')
+        && hasString('heygenAvatarId')
+        && hasString('elevenlabsVoiceId')
+        && request.resource.data.isActive is bool
+        && request.resource.data.isDefault is bool;
+
+      allow update: if isSuperAdmin()
+        || (isEditor() && onlyChanges(['isActive', 'isDefault', 'lastUsedAt', 'totalJobsCreated']));
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // templates collection
+    // Path: /templates/{templateId}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /templates/{templateId} {
+      // All admins can read templates
+      allow read: if isAdmin();
+
+      // Editors and admins can create/update templates
+      allow create: if isEditor()
+        && hasString('name')
+        && hasString('systemPrompt')
+        && hasString('userPromptTemplate')
+        && request.resource.data.type in ['news', 'exam']
+        && request.resource.data.isActive is bool;
+
+      allow update: if isEditor();
+
+      // Only super admins can delete templates
+      allow delete: if isSuperAdmin();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // settings collection
+    // Path: /settings/{docId}
+    // Only the single document "studio" exists here.
+    // ─────────────────────────────────────────────────────────────────────────
+    match /settings/{docId} {
+      // All admins can read settings
+      allow read: if isAdmin();
+
+      // Only super admins can write settings
+      allow write: if isSuperAdmin();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // analytics collection
+    // Path: /analytics/{jobId}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /analytics/{jobId} {
+      // All admins can read analytics
+      allow read: if isAdmin();
+
+      // Analytics are written by Cloud Functions only
+      allow write: if false;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // admin_users collection
+    // Path: /admin_users/{uid}
+    // ─────────────────────────────────────────────────────────────────────────
+    match /admin_users/{uid} {
+      // Users can read their own document (needed for permission checks in rules)
+      // Super admins can read all user documents
+      allow read: if isAuthenticated()
+        && (request.auth.uid == uid || isSuperAdmin());
+
+      // Only super admins can create new admin users
+      allow create: if isSuperAdmin()
+        && hasString('email')
+        && request.resource.data.role in ['viewer', 'editor', 'admin']
+        && request.resource.data.isActive is bool
+        && request.resource.data.uid == uid;
+
+      // Super admins can update any user; users can update their own lastLoginAt
+      allow update: if isSuperAdmin()
+        || (isAuthenticated()
+            && request.auth.uid == uid
+            && onlyChanges(['lastLoginAt']));
+
+      // Only super admins can deactivate/delete users
+      allow delete: if isSuperAdmin();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Deny all other paths
+    // ─────────────────────────────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
